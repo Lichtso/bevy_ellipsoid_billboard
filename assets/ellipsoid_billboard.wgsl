@@ -201,7 +201,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     return vertex_output;
 }
 
-fn fragment_ray_tracing(vertex_output: VertexOutput, local_position: ptr<function, vec3<f32>>, world_position: ptr<function, vec3<f32>>, world_normal: ptr<function, vec3<f32>>) -> f32 {
+fn fragment_ray_tracing(vertex_output: VertexOutput, cartesian: ptr<function, vec3<f32>>, world_position: ptr<function, vec3<f32>>, world_normal: ptr<function, vec3<f32>>) -> f32 {
     // Ray tracing setup
     let ellipsoid_inverse_scale_and_rotation = mat3x3(
         vertex_output.ellipsoid_inverse_scale_and_rotation_x,
@@ -246,10 +246,10 @@ fn fragment_ray_tracing(vertex_output: VertexOutput, local_position: ptr<functio
         }
         d = sqrt(d);
         r = r / a;
-        *local_position = o + r * (b - d);
+        *cartesian = o + r * (b - d);
     }
 
-    *world_position = mat4x4_to_mat3x3(world_from_local) * *local_position + world_from_local[3].xyz;
+    *world_position = mat4x4_to_mat3x3(world_from_local) * *cartesian + world_from_local[3].xyz;
     let frag_depth = dot(*world_position - view.world_from_view[3].xyz, view.world_from_view[2].xyz);
     #ifdef PREPASS_PIPELINE
         #ifndef VIEW_PROJECTION_ORTHOGRAPHIC
@@ -262,7 +262,7 @@ fn fragment_ray_tracing(vertex_output: VertexOutput, local_position: ptr<functio
             discard;
         }
     #endif
-    *world_normal = normalize(transpose(ellipsoid_inverse_scale_and_rotation) * *local_position);
+    *world_normal = normalize(transpose(ellipsoid_inverse_scale_and_rotation) * *cartesian);
     return bevy_render::view::view_z_to_depth_ndc(frag_depth, view.clip_from_view);
 }
 
@@ -294,13 +294,13 @@ fn fragment_illumination(pbr_input: ptr<function, PbrInput>, fragment_output: pt
 
 @fragment
 fn fragment(vertex_output: VertexOutput) -> FragmentOutput {
-    var local_position: vec3<f32>;
+    var cartesian: vec3<f32>;
     var world_position: vec3<f32>;
     var world_normal: vec3<f32>;
     var fragment_output: FragmentOutput;
-    fragment_output.frag_depth = fragment_ray_tracing(vertex_output, &local_position, &world_position, &world_normal);
+    fragment_output.frag_depth = fragment_ray_tracing(vertex_output, &cartesian, &world_position, &world_normal);
     #ifndef PREPASS_PIPELINE
-        fragment_output.color = vec4(local_position * 0.5 + vec3(0.5), 1.0);
+        fragment_output.color = vec4(cartesian * 0.5 + vec3(0.5), 1.0);
     #endif
 
     // Illumination

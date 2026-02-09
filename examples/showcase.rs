@@ -8,7 +8,9 @@ use bevy::{
     camera::primitives::Aabb,
     prelude::*,
 };
-use bevy_ellipsoid_billboard::{EllipsoidBillboardMaterial, EllipsoidBillboardPlugin};
+use bevy_ellipsoid_billboard::{
+    ELLIPSOID_BILLBOARD_MESH, EllipsoidBillboardMaterial, EllipsoidBillboardPlugin,
+};
 use camera_controller::{CameraController, CameraControllerPlugin};
 use std::f32::consts::PI;
 
@@ -17,7 +19,8 @@ fn main() {
         .add_plugins((
             DefaultPlugins,
             CameraControllerPlugin,
-            EllipsoidBillboardPlugin,
+            MaterialPlugin::<EllipsoidBillboardMaterial>::default(),
+            EllipsoidBillboardPlugin::<EllipsoidBillboardMaterial>::default(),
         ))
         .add_systems(Startup, setup)
         .run();
@@ -100,7 +103,7 @@ fn setup(
 
     let ellipsoid_billboard_entity = commands
         .spawn((
-            Mesh3d(meshes.add(Plane3d::default().mesh().size(2.0, 2.0))),
+            Mesh3d(ELLIPSOID_BILLBOARD_MESH),
             MeshMaterial3d(ellipsoid_billboard_materials.add(EllipsoidBillboardMaterial {})),
             Transform::from_xyz(0.0, 1.0, 0.0).with_scale(Vec3::new(1.0, 1.0, 1.0)),
             Aabb {
