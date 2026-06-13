@@ -4,8 +4,8 @@
 mod camera_controller;
 
 use bevy::{
-    animation::{AnimationTarget, AnimationTargetId, animated_field},
-    camera::primitives::Aabb,
+    animation::{AnimatedBy, AnimationTargetId, animated_field},
+    camera::{primitives::Aabb, visibility::NoAutoAabb},
     prelude::*,
 };
 use bevy_ellipsoid_billboard::{
@@ -35,6 +35,7 @@ fn setup(
     mut animation_graphs: ResMut<Assets<AnimationGraph>>,
 ) {
     commands.spawn((
+        CameraController::default(),
         Camera3d::default(),
         /*Projection::from(OrthographicProjection {
             scaling_mode: bevy::render::camera::ScalingMode::FixedVertical {
@@ -43,13 +44,12 @@ fn setup(
             ..OrthographicProjection::default_3d()
         }),*/
         Transform::from_xyz(0., 1.5, 6.).looking_at(Vec3::ZERO, Vec3::Y),
-        CameraController::default(),
     ));
 
     if true {
         commands.spawn((
             PointLight {
-                shadows_enabled: true,
+                shadow_maps_enabled: true,
                 shadow_depth_bias: 0.01,
                 shadow_normal_bias: 2.0,
                 shadow_map_near_z: 1.0,
@@ -60,7 +60,7 @@ fn setup(
     } else {
         commands.spawn((
             DirectionalLight {
-                shadows_enabled: true,
+                shadow_maps_enabled: true,
                 shadow_depth_bias: 0.01,
                 shadow_normal_bias: 2.0,
                 ..default()
@@ -105,7 +105,8 @@ fn setup(
         .spawn((
             Mesh3d(ELLIPSOID_BILLBOARD_MESH),
             MeshMaterial3d(ellipsoid_billboard_materials.add(EllipsoidBillboardMaterial {})),
-            Transform::from_xyz(0.0, 1.0, 0.0).with_scale(Vec3::new(1.0, 1.0, 1.0)),
+            Transform::from_xyz(0.0, 1.0, 0.0).with_scale(Vec3::new(0.5, 1.0, 1.5)),
+            NoAutoAabb,
             Aabb {
                 center: Vec3A::ZERO,
                 half_extents: Vec3A::splat(1.0),
@@ -116,10 +117,8 @@ fn setup(
         ))
         .observe(|_pointer_move: On<Pointer<Move>>| {})
         .id();
-    commands
-        .entity(ellipsoid_billboard_entity)
-        .insert(AnimationTarget {
-            id: AnimationTargetId::from_name(&ellipsoid_billboard_name),
-            player: ellipsoid_billboard_entity,
-        });
+    commands.entity(ellipsoid_billboard_entity).insert((
+        AnimationTargetId::from_name(&ellipsoid_billboard_name),
+        AnimatedBy(ellipsoid_billboard_entity),
+    ));
 }
